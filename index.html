@@ -1280,6 +1280,28 @@
   }
   .gift-group-k:first-of-type{margin-top:6px;}
 
+  /* Archive: what's already been received. Out of the way, never gone. */
+  .gift-archive{margin-top:18px;border-top:1px solid var(--hairline);padding-top:12px;}
+  .gift-archive > summary{
+    list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;
+    font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-faint);
+    padding:4px 0;user-select:none;
+  }
+  .gift-archive > summary::-webkit-details-marker{display:none;}
+  .gift-archive > summary:hover{color:var(--ink-muted);}
+  .gift-archive > summary .ic{width:13px;height:13px;stroke-width:2.4;transition:transform .15s ease;}
+  .gift-archive[open] > summary .ic{transform:rotate(180deg);}
+  .gift-archive-n{
+    font-size:11px;letter-spacing:0;padding:1px 7px;border-radius:var(--radius-pill);
+    background:var(--surface-2);border:1px solid var(--hairline);color:var(--ink-muted);
+  }
+  .gift-archive .gift-list{margin-top:10px;}
+  .gift-archive-hint{font-size:12px;color:var(--ink-muted);margin:8px 0 0;line-height:1.5;}
+  .gift-card.received{background:none;border-style:dashed;}
+  .gift-card.received .gift-title{color:var(--ink-muted);}
+  .gift-got{font-size:11.5px;font-weight:700;color:var(--ink-faint);margin-top:6px;display:flex;align-items:center;gap:6px;}
+  .gift-got .ic{width:13px;height:13px;flex:none;}
+
   /* rank: the owner's order of preference, which everyone else can see */
   .gift-rank{
     flex:none;display:flex;flex-direction:column;align-items:center;gap:1px;width:26px;
@@ -2508,6 +2530,7 @@
     giftClaims: [],
     giftWho: null,        // whose list is showing; null means mine, 'giving' means my roll-up
     giftRankFocus: null,  // id whose rank box should regain the cursor after a reorder
+    giftArchiveOpen: false, // whether your own Archive is expanded (this device, this session)
 
     // ---- Flights ----
     // [{id,travellerIds[],airline,number,from,to,departDate,departTime,arriveDate,arriveTime,
@@ -6208,10 +6231,24 @@
      nothing there to hide. The guards that follow are belt and braces for the case where a
      device is running against an older server that hasn't been updated yet. */
 
+  /* The live list: what someone still wants. Anything they've marked received lives in the
+     Archive instead (giftsReceived), so ranks, counts and the add/reorder paths only ever see
+     what is still up for giving. */
   function giftsFor(ownerId){
     return (state.gifts || [])
-      .filter(function(g){ return g.ownerId === ownerId; })
+      .filter(function(g){ return g.ownerId === ownerId && !g.receivedAt; })
       .sort(function(a,b){ return (a.order||0) - (b.order||0); });
+  }
+  /* The Archive, newest first: the last thing that arrived is the one you're likeliest to look for. */
+  function giftsReceived(ownerId){
+    return (state.gifts || [])
+      .filter(function(g){ return g.ownerId === ownerId && g.receivedAt; })
+      .sort(function(a,b){ return String(b.receivedAt).localeCompare(String(a.receivedAt)); });
+  }
+  function giftReceivedDate(g){
+    try{
+      return new Date(g.receivedAt).toLocaleDateString(undefined, {month:'short', day:'numeric', year:'numeric'});
+    }catch(e){ return ''; }
   }
   function giftById(id){
     return (state.gifts || []).find(function(g){ return g.id === id; }) || null;
@@ -6232,6 +6269,10 @@
     var me = state.currentFamilyMember;
     if(!me) return [];
     return (state.giftClaims || []).filter(function(c){ return c.claimerId === me.id; });
+  }
+  function giftClaimReceived(c){
+    var g = giftById(c.giftId);
+    return !!(g && g.receivedAt);
   }
   function myClaimOn(giftId){
     var me = state.currentFamilyMember;
@@ -6385,7 +6426,7 @@
         + avatarHtml([m.id]) + '<span>' + label + '</span>'
         + '<span class="gift-person-n">' + n + '</span></button>';
     }).join('');
-    var giving = myGiftClaims().filter(function(c){ return !c.orphanedAt; }).length;
+    var giving = myGiftClaims().filter(function(c){ return !c.orphanedAt && !giftClaimReceived(c); }).length;
     // Second, right after your own list: these two are your side of the board, and on a phone
     // the row scrolls -- the giver's view must not be the chip that's off the edge.
     var givingChip = '<button type="button" class="gift-person giving' + (who === 'giving' ? ' on' : '') + '"'
@@ -6481,6 +6522,7 @@
       + giftWhoLine(f)
       + (mine
           ? '<span class="gift-row-act">'
+            + '<button type="button" data-gift-got="' + escapeHtml(g.id) + '">Received</button>'
             + '<button type="button" data-gift-edit="' + escapeHtml(g.id) + '">Edit</button>'
             + '<button type="button" data-gift-dup="' + escapeHtml(g.id) + '">Duplicate</button>'
             + '<button type="button" class="danger" data-gift-del="' + escapeHtml(g.id) + '">Remove</button>'
@@ -6513,6 +6555,7 @@
             + (rank === total ? ' disabled' : '') + ' aria-label="Move down">' + icon('chevdown') + '</button>'
             + '</span>'
             + '<span class="gift-row-act">'
+            + '<button type="button" data-gift-got="' + escapeHtml(g.id) + '">Received</button>'
             + '<button type="button" data-gift-edit="' + escapeHtml(g.id) + '">Edit</button>'
             + '<button type="button" data-gift-dup="' + escapeHtml(g.id) + '">Duplicate</button>'
             + '<button type="button" class="danger" data-gift-del="' + escapeHtml(g.id) + '">Remove</button>'
@@ -6529,10 +6572,40 @@
     return '<div class="' + (tiles ? 'gift-tiles' : 'gift-list') + '">' + body + '</div>';
   }
 
+  /* The Archive: things already received. On your own list you can put one back (it was
+     the wrong size, you'd like another) or remove it for good. On someone else's it is
+     read-only and closed by default -- there to stop a second copy of the same thing, not
+     to be shopped from. No claim state here either, for the same reason as the live list. */
+  function giftArchiveHtml(list, mine, ownerName){
+    if(!list.length) return '';
+    var cards = list.map(function(g){
+      var when = giftReceivedDate(g);
+      return '<div class="gift-card received" data-gift="' + escapeHtml(g.id) + '">'
+        + '<span class="gift-body">'
+        + '<span class="gift-title">' + escapeHtml(g.title) + '</span>'
+        + '<span class="gift-meta">' + giftPriceHtml(g) + giftLinkHtml(g) + '</span>'
+        + '<span class="gift-got">' + icon('check') + escapeHtml('Received' + (when ? ' ' + when : '')) + '</span>'
+        + (mine
+            ? '<span class="gift-row-act">'
+              + '<button type="button" data-gift-restore="' + escapeHtml(g.id) + '">Put back on list</button>'
+              + '<button type="button" class="danger" data-gift-del="' + escapeHtml(g.id) + '">Remove</button>'
+              + '</span>'
+            : '')
+        + '</span></div>';
+    }).join('');
+    return '<details class="gift-archive"' + (mine && state.giftArchiveOpen ? ' open' : '') + ' data-gift-archive="1">'
+      + '<summary>Archive <span class="gift-archive-n">' + list.length + ' received</span>' + icon('chevdown') + '</summary>'
+      + '<p class="gift-archive-hint">' + (mine
+          ? 'Things you\'ve marked as received. Put one back if you\'d like it again.'
+          : escapeHtml(ownerName) + ' already has these, so there\'s no need to buy them again.') + '</p>'
+      + '<div class="gift-list">' + cards + '</div></details>';
+  }
+
   /* Your own list. No claim state anywhere on this screen, because none ever reached the
      device. The note says so out loud -- the point of the feature is that you trust it. */
   function giftOwnListHtml(me){
     var mine = giftsFor(me.id);
+    var got = giftsReceived(me.id);
     return '<div class="gift-panel">'
       + '<div class="gift-head"><h2>My list</h2>'
       + '<span class="gift-head-act">' + (mine.length > 1 ? giftViewToggleHtml() : '')
@@ -6545,17 +6618,24 @@
               ? '<p class="gift-rank-hint">Top of the list is what you\'d most like. Type a number to move something straight there, or nudge it with the arrows &mdash; everyone else sees the order you choose.</p>'
               : '')
             + giftItemsHtml(mine, true)
-          : '<div class="gift-empty"><p>Nothing on your list yet. Add the things you\'d like &mdash; a link helps whoever\'s buying find the right one.</p>'
+          : '<div class="gift-empty"><p>' + (got.length
+              ? 'Everything on your list has been received. Add what you\'d like next.'
+              : 'Nothing on your list yet. Add the things you\'d like &mdash; a link helps whoever\'s buying find the right one.') + '</p>'
             + '<button type="button" class="gift-btn primary" data-gift-add="1">Add something</button></div>')
+      + giftArchiveHtml(got, true)
       + '</div>';
   }
 
   /* Somebody else's list: this is where claiming happens. */
   function giftOtherListHtml(owner){
     var list = giftsFor(owner.id);
+    var got = giftsReceived(owner.id);
     if(!list.length){
       return '<div class="gift-panel"><div class="gift-head"><h2>' + escapeHtml(owner.name) + '</h2></div>'
-        + '<div class="gift-empty"><p>' + escapeHtml(owner.name) + ' hasn\'t put anything on their list yet.</p></div></div>';
+        + '<div class="gift-empty"><p>' + escapeHtml(owner.name) + (got.length
+            ? ' has nothing new on their list right now.'
+            : ' hasn\'t put anything on their list yet.') + '</p></div>'
+        + giftArchiveHtml(got, false, owner.name) + '</div>';
     }
     return '<div class="gift-panel">'
       + '<div class="gift-head"><h2>' + escapeHtml(owner.name) + '</h2>'
@@ -6564,6 +6644,7 @@
       + '<p class="gift-promise">' + icon('check')
       + '<span>' + escapeHtml(owner.name) + ' can\'t see any of this &mdash; not what\'s claimed, not who claimed it.</span></p>'
       + giftItemsHtml(list, false)
+      + giftArchiveHtml(got, false, owner.name)
       + '</div>';
   }
 
@@ -6578,7 +6659,8 @@
      the only place the giver can find out, and it matters most when they've already bought it. */
   function giftGivingHtml(){
     var all = myGiftClaims();
-    var live = all.filter(function(c){ return !c.orphanedAt; });
+    var live = all.filter(function(c){ return !c.orphanedAt && !giftClaimReceived(c); });
+    var given = all.filter(function(c){ return !c.orphanedAt && giftClaimReceived(c); });
     var gone = all.filter(function(c){ return c.orphanedAt; });
     if(!all.length){
       return '<div class="gift-panel"><div class="gift-head"><h2>I\'m giving</h2></div>'
@@ -6624,10 +6706,24 @@
         }).join('') + '</div>'
       : '';
 
+    var received = given.length
+      ? '<p class="gift-group-k">Received</p><div class="gift-list">' + given.map(function(c){
+          var m = familyMember(c.giftOwnerId);
+          var g = giftById(c.giftId);
+          return '<div class="gift-card received">'
+            + '<span class="gift-body">'
+            + '<span class="gift-title">' + escapeHtml(g ? g.title : (c.giftTitle || 'An item')) + '</span>'
+            + '<span class="gift-got">' + icon('check') + escapeHtml((m ? m.name : 'They') + ' marked this as received') + '</span>'
+            + '</span>'
+            + '<span class="gift-side"><button type="button" class="gift-btn quiet" data-gift-unclaim="'
+            + escapeHtml(c.id) + '">Clear</button></span></div>';
+        }).join('') + '</div>'
+      : '';
+
     return '<div class="gift-panel">'
       + '<div class="gift-head"><h2>I\'m giving</h2>'
       + '<span class="gift-sub">' + live.length + ' item' + (live.length === 1 ? '' : 's') + ' claimed</span></div>'
-      + groups + withdrawn + '</div>';
+      + groups + received + withdrawn + '</div>';
   }
 
   /* ---- actions ---- */
@@ -6636,6 +6732,7 @@
     var g = giftById(giftId);
     if(!me || !g) return;
     if(g.ownerId === me.id) return;          // the server refuses this too
+    if(g.receivedAt) return;                 // already arrived; nothing left to give
     if(myClaimOn(giftId)) return;
     state.giftClaims.push({
       id: uid(), giftId: g.id, giftOwnerId: g.ownerId,
@@ -6648,6 +6745,37 @@
     render();
     var owner = familyMember(g.ownerId);
     showToast('You\'re giving ' + g.title + (owner ? ' to ' + owner.name : ''), false, 2800);
+  }
+
+  /* Received: the owner says it has arrived. It leaves the live list for the Archive, the
+     ranks close up behind it, and Undo is right there for a mis-tap. Nothing about claims is
+     read or written -- the owner still can't see them, and marking received tells them nothing. */
+  function receiveGift(id){
+    var g = giftById(id);
+    if(!g || !giftIsMine(g) || g.receivedAt) return;
+    var prevOrder = g.order;
+    g.receivedAt = nowISO(); g.updatedAt = nowISO();
+    normaliseGiftOrder(g.ownerId);
+    persistGifts();
+    render();
+    showToast('Moved to Archive', function(){
+      var live = giftById(id);
+      if(!live || !live.receivedAt) return;
+      restoreGift(id, prevOrder, true);
+    }, 4000);
+  }
+  /* Back on the list. By default it rejoins at the bottom; an Undo puts it back where it was. */
+  function restoreGift(id, atOrder, quiet){
+    var g = giftById(id);
+    if(!g || !giftIsMine(g) || !g.receivedAt) return;
+    var list = giftsFor(g.ownerId);
+    var to = (typeof atOrder === 'number') ? Math.max(0, Math.min(list.length, atOrder)) : list.length;
+    g.receivedAt = null; g.updatedAt = nowISO();
+    list.splice(to, 0, g);
+    list.forEach(function(x, i){ if(x.order !== i){ x.order = i; x.updatedAt = nowISO(); } });
+    persistGifts();
+    render();
+    if(!quiet) showToast('Back on your list', false, 2200);
   }
 
   function unclaimGift(claimId){
@@ -6669,6 +6797,19 @@
     });
     document.querySelectorAll('[data-gift-edit]').forEach(function(b){
       b.addEventListener('click', function(){ openGiftModal(b.dataset.giftEdit); });
+    });
+    document.querySelectorAll('[data-gift-got]').forEach(function(b){
+      b.addEventListener('click', function(){ receiveGift(b.dataset.giftGot); });
+    });
+    document.querySelectorAll('[data-gift-restore]').forEach(function(b){
+      b.addEventListener('click', function(){ restoreGift(b.dataset.giftRestore); });
+    });
+    // Remember whether you left your own Archive open, so a re-render (a sync, a restore)
+    // doesn't snap it shut under you.
+    document.querySelectorAll('[data-gift-archive]').forEach(function(d){
+      d.addEventListener('toggle', function(){
+        if(state.giftWho === null || state.giftWho === (state.currentFamilyMember || {}).id) state.giftArchiveOpen = d.open;
+      });
     });
     document.querySelectorAll('[data-gift-dup]').forEach(function(b){
       b.addEventListener('click', function(){ openGiftModal(null, b.dataset.giftDup); });
