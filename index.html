@@ -1041,9 +1041,11 @@
   }
 
   /* ---------- Travel ----------
-     The globe is the point of this screen, so it sits high and large, and everything else is
-     a quiet list beneath it. */
-  .fl-wrap{max-width:760px;margin:18px auto 0;display:flex;flex-direction:column;gap:16px;padding-bottom:44px;}
+     The question this screen exists to answer is "who is away, and when" -- so that is what
+     sits at the top, as a strip of bars you read in one look. The map is a reference below
+     it, not the headline, and the list underneath is trips rather than flight legs: an
+     out-and-back is one line of thinking, so it is one card. */
+  .fl-wrap{max-width:820px;margin:18px auto 0;display:flex;flex-direction:column;gap:16px;padding-bottom:44px;}
 
   .fl-countdown{
     display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13.5px;line-height:1.5;
@@ -1053,105 +1055,152 @@
   .fl-countdown.flying{border-color:var(--accent);background:var(--schedule-tint);}
   .fl-countdown .ic{width:15px;height:15px;color:var(--accent);}
 
-  .globe-card{
+  /* ---- who's away, and when ---- */
+  .away-card{
     background:var(--surface);border:1px solid var(--hairline);border-radius:var(--radius-panel);
-    padding:14px;box-shadow:var(--shadow-sm);display:flex;flex-direction:column;align-items:center;gap:8px;
+    padding:14px 16px 12px;box-shadow:var(--shadow-sm);
   }
-  .globe-host{
-    position:relative;width:100%;max-width:460px;touch-action:none;cursor:grab;
-    display:flex;align-items:center;justify-content:center;
+  .away-head{
+    display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:12px;
   }
-  .globe-host:active{cursor:grabbing;}
-  .globe-clip{
-    position:relative;border-radius:50%;overflow:hidden;
-    /* The window the globe is seen through. Zooming grows the sphere, not this. */
+  .away-head h2{font-family:var(--font-serif);font-size:15px;font-weight:700;margin:0;}
+  .away-head span{font-size:11.5px;color:var(--ink-faint);font-weight:600;}
+  .away-rows{display:flex;flex-direction:column;gap:7px;}
+  .away-row{display:flex;align-items:center;gap:10px;}
+  .away-name{
+    flex:none;width:86px;display:flex;align-items:center;gap:6px;
+    font-size:12.5px;font-weight:700;overflow:hidden;
   }
-  .globe-zoom{
-    position:absolute;right:2px;bottom:2px;z-index:2;display:flex;flex-direction:column;gap:4px;
+  .away-name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  /* The track is one person's slice of the same calendar window, so bars in different rows
+     that line up vertically really are the same days. */
+  .away-track{
+    position:relative;flex:1;min-width:0;height:26px;border-radius:7px;
+    background:var(--surface-2);border:1px solid var(--hairline);overflow:hidden;
   }
-  .globe-zoom button{
-    width:28px;height:28px;border-radius:9px;cursor:pointer;padding:0;line-height:1;
-    border:1px solid var(--hairline-strong);background:var(--surface);color:var(--ink-muted);
-    font:inherit;font-size:14px;font-weight:700;
-    display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow-sm);
+  .away-bar{
+    position:absolute;top:3px;bottom:3px;border-radius:5px;cursor:pointer;
+    display:flex;align-items:center;padding:0 6px;overflow:hidden;
+    font-size:10.5px;font-weight:700;letter-spacing:.02em;border:0;font-family:inherit;
+    min-width:16px;
   }
-  .globe-zoom button:hover{color:var(--ink);border-color:var(--ink-faint);}
-  .globe-zoom button:focus-visible{outline:2px solid var(--ink);outline-offset:1px;}
-  .globe-host.zoomed .globe-zoom #globe-reset{border-color:var(--accent);color:var(--accent);}
+  .away-bar:hover{filter:brightness(1.08);}
+  .away-bar.focus{box-shadow:0 0 0 2px var(--surface),0 0 0 3.5px var(--ink);}
+  .away-bar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .away-axis{
+    position:relative;height:15px;margin-top:7px;margin-left:96px;
+    font-size:10px;color:var(--ink-faint);font-weight:600;
+  }
+  .away-tick{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap;}
+  .away-tick.start{transform:none;left:0;}
+  .away-today{
+    position:absolute;top:-2px;bottom:-2px;width:1.5px;background:var(--overdue);opacity:.5;
+    pointer-events:none;
+  }
+  .away-empty{font-size:12.5px;color:var(--ink-muted);margin:0;}
 
-  .globe-canvas{display:block;border-radius:50%;}
-  .globe-overlay{position:absolute;inset:0;pointer-events:none;}
-  .globe-svg{width:100%;height:100%;display:block;overflow:hidden;}
-  .globe-arc{
-    fill:none;stroke-width:2.2;stroke-linecap:round;opacity:.95;pointer-events:stroke;cursor:pointer;
+  /* ---- the flat map ---- */
+  .map-card{
+    background:var(--surface);border:1px solid var(--hairline);border-radius:var(--radius-panel);
+    padding:12px;box-shadow:var(--shadow-sm);display:flex;flex-direction:column;gap:7px;
   }
-  .globe-arc.past{stroke-width:1.2;opacity:.3;stroke-dasharray:3 4;}
-  .globe-arc.focus{stroke-width:3.4;}
-  .globe-pin text{
+  .map-host{position:relative;width:100%;border-radius:var(--radius-card);overflow:hidden;}
+  .map-canvas{display:block;width:100%;}
+  .map-overlay{position:absolute;inset:0;}
+  .map-svg{width:100%;height:100%;display:block;overflow:visible;}
+  .map-arc{
+    fill:none;stroke-width:2.2;stroke-linecap:round;opacity:.95;
+    pointer-events:stroke;cursor:pointer;
+  }
+  /* A hair-thin line is almost impossible to hit with a thumb, so every route carries an
+     invisible fat twin that takes the taps. */
+  .map-hit{fill:none;stroke:transparent;stroke-width:16;pointer-events:stroke;cursor:pointer;}
+  .map-arc.past{stroke-width:1.2;opacity:.28;stroke-dasharray:3 4;}
+  .map-arc.focus{stroke-width:3.6;opacity:1;}
+  .map-pin text{
     font-size:9.5px;font-weight:700;fill:var(--ink);paint-order:stroke;
     stroke:var(--surface);stroke-width:2.6px;stroke-linejoin:round;
   }
-  .globe-pin.past circle{opacity:.4;}
-  .globe-pin.past text{opacity:.5;}
-  .globe-plane{pointer-events:auto;cursor:pointer;}
-  .globe-hint{font-size:11.5px;color:var(--ink-faint);margin:0;}
-  .globe-credit{font-size:9.5px;color:var(--ink-faint);opacity:.75;margin:0;text-align:center;}
+  .map-pin.past circle{opacity:.4;}
+  .map-pin.past text{opacity:.5;}
+  .map-plane{pointer-events:none;}
+  .map-hint{font-size:11px;color:var(--ink-faint);margin:0;text-align:center;}
+  .map-credit{font-size:9.5px;color:var(--ink-faint);opacity:.75;margin:0;text-align:center;}
 
-  .globe-tip{
-    position:absolute;left:0;top:0;z-index:3;pointer-events:none;opacity:0;
-    transition:opacity .12s ease;max-width:230px;
-    background:var(--surface);border:1px solid var(--hairline-strong);
-    border-radius:var(--radius-card);box-shadow:var(--shadow-md);
-    padding:9px 11px;display:flex;flex-direction:column;gap:3px;
+  /* ---- trips ---- */
+  .tr-list{display:flex;flex-direction:column;gap:9px;}
+  .tr-card{
+    display:flex;gap:0;align-items:stretch;overflow:hidden;
+    border:1.5px solid var(--hairline);border-radius:var(--radius-card);background:var(--surface-2);
   }
-  .globe-tip.on{opacity:1;}
-  .gt-route{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap;font-size:14px;}
-  .gt-route b{font-family:var(--font-serif);font-weight:700;}
-  .gt-route i{
-    font-style:normal;font-size:10.5px;font-weight:700;color:var(--ink-muted);
-    background:var(--hairline);border-radius:var(--radius-pill);padding:1px 7px;
+  .tr-card.focus{border-color:var(--ink);box-shadow:var(--shadow-sm);}
+  .tr-card.flying{border-color:var(--accent);background:var(--schedule-tint);}
+  .tr-card.past{opacity:.72;}
+  .tr-bar{flex:none;width:4px;}
+  .tr-main{flex:1;min-width:0;display:flex;flex-direction:column;}
+  .tr-face{
+    display:flex;align-items:center;gap:11px;width:100%;cursor:pointer;text-align:left;
+    border:0;background:transparent;font:inherit;color:var(--ink);padding:11px 13px;
   }
-  .gt-line{font-size:11.5px;color:var(--ink-muted);line-height:1.35;}
-  .gt-when{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;}
-  .gt-who{font-size:11.5px;font-weight:700;color:var(--ink);}
-  .gt-air{
-    display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--accent);
+  .tr-face:hover{background:var(--hairline);}
+  .tr-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;}
+  .tr-where{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;}
+  .tr-code{font-family:var(--font-serif);font-size:17px;font-weight:700;letter-spacing:.02em;}
+  .tr-place{font-size:12.5px;color:var(--ink-muted);overflow-wrap:anywhere;}
+  .tr-tag{
+    font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;
+    color:var(--ink-faint);background:var(--hairline);border-radius:var(--radius-pill);padding:2px 7px;
   }
-  .gt-air .ic{width:12px;height:12px;}
-
-  .fl-list{display:flex;flex-direction:column;gap:9px;}
-  .fl-row{
-    display:flex;gap:11px;align-items:stretch;cursor:pointer;
-    border:1.5px solid var(--hairline);border-radius:var(--radius-card);
-    background:var(--surface-2);padding:11px 13px 11px 0;overflow:hidden;
+  .tr-when{
+    font-size:12.5px;font-weight:600;display:flex;gap:7px;align-items:center;flex-wrap:wrap;
+    font-variant-numeric:tabular-nums;
   }
-  .fl-row:hover{border-color:var(--hairline-strong);}
-  .fl-row.focus{border-color:var(--ink);box-shadow:var(--shadow-sm);}
-  .fl-row.flying{border-color:var(--accent);background:var(--schedule-tint);}
-  .fl-row.past{opacity:.72;}
-  .fl-bar{flex:none;width:4px;border-radius:0 3px 3px 0;}
-  .fl-body{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px;}
-  .fl-route{display:flex;align-items:center;gap:7px;flex-wrap:wrap;}
-  .fl-code{font-family:var(--font-serif);font-size:17px;font-weight:700;letter-spacing:.02em;}
-  .fl-arrow{color:var(--ink-faint);font-size:13px;display:inline-flex;}
-  .fl-arrow .ic{width:14px;height:14px;color:var(--accent);}
-  .fl-no{
+  .tr-nights{font-weight:600;color:var(--ink-muted);}
+  .tr-soon{
+    font-size:10.5px;font-weight:700;color:var(--schedule);background:var(--schedule-tint);
+    border-radius:var(--radius-pill);padding:2px 8px;
+  }
+  .tr-soon.now{color:var(--accent);background:var(--accent-soft,rgba(0,143,160,0.12));}
+  .tr-people{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--ink-muted);font-weight:600;}
+  .tr-chev{
+    flex:none;color:var(--ink-faint);display:inline-flex;transition:transform .15s ease;
+  }
+  .tr-chev .ic{width:15px;height:15px;}
+  .tr-card.open .tr-chev{transform:rotate(90deg);}
+  .tr-legs{
+    display:flex;flex-direction:column;gap:0;border-top:1px solid var(--hairline);
+  }
+  .tr-leg{padding:10px 13px;display:flex;flex-direction:column;gap:3px;}
+  .tr-leg + .tr-leg{border-top:1px dashed var(--hairline);}
+  .tr-leg-route{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:13.5px;font-weight:700;}
+  .tr-leg-route .ic{width:13px;height:13px;color:var(--accent);}
+  .tr-arrow{color:var(--ink-faint);font-weight:400;}
+  .tr-no{
     font-size:11px;font-weight:700;color:var(--ink-muted);background:var(--hairline);
     border-radius:var(--radius-pill);padding:2px 8px;
   }
-  .fl-places{font-size:12px;color:var(--ink-muted);line-height:1.35;overflow-wrap:anywhere;}
-  .fl-when{
-    font-size:12.5px;font-weight:600;color:var(--ink);display:flex;gap:8px;
-    align-items:center;flex-wrap:wrap;font-variant-numeric:tabular-nums;
+  .tr-leg-when{font-size:12px;color:var(--ink-muted);font-variant-numeric:tabular-nums;}
+  .tr-leg-meta{font-size:11.5px;color:var(--ink-faint);}
+  .tr-leg-act{display:flex;gap:8px;margin-top:5px;}
+  .tr-leg-act button{
+    border:1px solid var(--hairline-strong);background:var(--surface);color:var(--ink-muted);
+    border-radius:var(--radius-pill);padding:4px 11px;font:inherit;font-size:11.5px;
+    font-weight:600;cursor:pointer;
   }
-  .fl-km{font-size:11px;font-weight:700;color:var(--ink-faint);}
-  .fl-who{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--ink-muted);font-weight:600;margin-top:2px;}
-  /* Marks the traveller whose colour the globe uses, so it isn't a rule you have to remember. */
+  .tr-leg-act button:hover{color:var(--ink);}
+  .tr-leg-act button.danger:hover{color:var(--overdue);border-color:var(--overdue);}
+
+  .fl-past-toggle{
+    border:0;background:transparent;color:var(--ink-muted);font:inherit;font-size:12.5px;
+    font-weight:600;cursor:pointer;padding:0;display:inline-flex;align-items:center;gap:6px;
+  }
+  .fl-past-toggle:hover{color:var(--ink);}
+  .fl-add{display:flex;justify-content:center;}
+  /* Marks the traveller whose colour the map uses, so it isn't a rule you have to remember. */
   .fl-lead-dot{
     width:6px;height:6px;border-radius:50%;background:currentColor;
     display:inline-block;margin-right:6px;vertical-align:1px;
   }
-  .fl-add{display:flex;justify-content:center;}
 
   .fl-two{display:flex;gap:10px;}
   .fl-two > .gift-field{flex:1;min-width:0;}
@@ -1168,8 +1217,14 @@
 
   @media (max-width:760px){
     .fl-wrap{margin-top:12px;gap:13px;padding-bottom:96px;}
-    .globe-card{padding:10px;}
-    .fl-code{font-size:16px;}
+    .map-card{padding:8px;}
+    .away-card{padding:12px 12px 10px;}
+    /* The name column eats the track on a narrow screen, so the names shrink to the avatar
+       and the first name, and the axis follows them in. */
+    .away-name{width:74px;font-size:11.5px;gap:5px;}
+    .away-axis{margin-left:84px;}
+    .tr-code{font-size:16px;}
+    .tr-face{padding:10px 11px;gap:8px;}
     .fl-two{gap:8px;}
     .fl-ap-opt{padding:10px;font-size:13px;}
   }
@@ -2539,9 +2594,8 @@
     // time, arrival in the destination's. No conversion, so no midnight-crossing bugs -- and
     // the airport's timezone is on hand when somebody wants "what time is that here?".
     flights: [],
-    globeSpin: null,      // {lon,lat} the globe is turned to; null means "follow the next trip"
-    globeFocus: null,     // flight id the globe is centred on
-    flightWho: 'all',     // which traveller's flights are listed
+    mapFocus: null,       // trip id picked out on the map, in the strip and in the list
+    flightWho: 'all',     // which traveller's trips the whole Travel tab is showing
     mediumDate: null,     // which day's checklist is open; null means today
     // Event times are entered/stored as a naive wall-clock anchored to this zone (e.g. "6:00 PM"
     // means 6pm here). Each family member can have their own timezone (see family[].timezone) --
@@ -3546,22 +3600,22 @@
     whoami: function(){ resolveCurrentFamilyMember(); render(); return state.currentFamilyMember; },
     // 75 Medium: the whole verdict on somebody's current run -- day number, streak, break days
     // banked and spent -- without having to read it off the screen.
-    // Travel: the globe's maths and state, so a test can check the geometry rather than
-    // squinting at pixels.
+    // Travel: the map's maths and the trip grouping, so a test can check the geometry and the
+    // pairing rather than squinting at pixels.
     airportForTest: function(code){ return airport(code); },
     greatCircleKmForTest: function(a, b){ return greatCircleKm(a, b); },
     greatCircleForTest: function(a, b, n){ return greatCircle(a, b, n); },
-    projectForTest: function(lon, lat, view){ return project(lon, lat, view); },
-    globeViewForTest: function(){ return globe.view; },
-    globeSpinningForTest: function(){ return !!globe.spin; },
-    globeZoomForTest: function(){ return globe.zoom; },
-    paintGlobeForTest: function(){ paintGlobe(); },
+    mapViewForTest: function(){ return fmap; },
+    mapXYForTest: function(lon, lat){ return mapXY(lon, lat, fmap); },
+    bestMeridianForTest: function(lons){ return bestMeridian(lons); },
+    unwrapPathForTest: function(pts, lon0){ return unwrapPath(pts, lon0); },
+    tripsForTest: function(){ return tripsFrom(mapFlights()); },
     flightProgressForTest: function(id){
       var f = (state.flights || []).find(function(x){ return x.id === id; });
       return f ? flightProgress(f) : null;
     },
     flightOccurrencesForTest: function(from, to){ return flightOccurrencesInRange(from, to); },
-    flightBowsForTest: function(){ return flightBows(globeFlights()); },
+    flightBowsForTest: function(){ return flightBows(mapFlights()); },
     challenge: function(ownerId){
       var id = ownerId || (state.currentFamilyMember && state.currentFamilyMember.id);
       var run = id ? currentRun(id) : null;
@@ -5243,16 +5297,15 @@
 
 
   /* ================= TRAVEL =================
-     Everyone's upcoming flights, on a globe you can spin.
+     Everyone's trips: who is away and when, where they are going, and the routes on a map.
 
-     The globe is an orthographic projection -- the view of a sphere from infinitely far away,
-     which is what the Earth actually looks like from space and what makes a long-haul route
-     curve the way it really does. Sixty lines of trigonometry, no library, so it still works
-     with no network like the rest of the app.
+     Routes are computed on the sphere -- a great circle is the path an aircraft actually flies
+     -- and only then flattened onto an equirectangular map, so a long-haul route still bends
+     the way it is flown. No library, so it works with no network like the rest of the app.
 
-     Coastlines are drawn on a canvas, because five thousand points redrawn on every frame of
-     a drag is more than the DOM wants to do on a phone. Everything you can tap -- arcs,
-     airports, the aircraft -- is SVG on top, where it stays hit-testable and testable.
+     Coastlines are drawn on a canvas, because five thousand points is more than the DOM wants
+     to lay out on a phone. Everything you can tap -- routes, airports -- is SVG on top, where
+     it stays hit-testable and testable.
 
      Land outline: Natural Earth 1:110m via the world-atlas package, public domain. Rounded to
      a tenth of a degree, which is finer than one pixel at the size this draws. */
@@ -5270,38 +5323,6 @@
   }
 
   var DEG = Math.PI / 180;
-
-  /* Orthographic projection. Returns null when the point is round the back of the globe --
-     which is the whole trick: hidden points simply are not drawn. */
-  function project(lon, lat, view){
-    var l = (lon - view.lon) * DEG, p = lat * DEG, p0 = view.lat * DEG;
-    var cosc = Math.sin(p0) * Math.sin(p) + Math.cos(p0) * Math.cos(p) * Math.cos(l);
-    if(cosc < 0) return null;                       // the far hemisphere
-    return {
-      x: view.cx + view.r * Math.cos(p) * Math.sin(l),
-      y: view.cy - view.r * (Math.cos(p0) * Math.sin(p) - Math.sin(p0) * Math.cos(p) * Math.cos(l)),
-      z: cosc
-    };
-  }
-  /* The same projection, but a point round the back is pushed out onto the rim instead of
-     being dropped.
-
-     This is only for filling land. Breaking a coastline into visible pieces and filling each
-     one leaves the canvas to guess how to close them, and it guesses badly -- Asia sprouted
-     wedges across the Pacific. Flattening the hidden half onto the limb and clipping to the
-     disc gives the same silhouette with none of that: the part you cannot see is squashed
-     against the edge, exactly where the real horizon is. */
-  function projectClamped(lon, lat, view){
-    var l = (lon - view.lon) * DEG, p = lat * DEG, p0 = view.lat * DEG;
-    var x = Math.cos(p) * Math.sin(l);
-    var y = -(Math.cos(p0) * Math.sin(p) - Math.sin(p0) * Math.cos(p) * Math.cos(l));
-    var cosc = Math.sin(p0) * Math.sin(p) + Math.cos(p0) * Math.cos(p) * Math.cos(l);
-    if(cosc < 0){
-      var d = Math.sqrt(x * x + y * y) || 1;        // onto the horizon, keeping its bearing
-      x /= d; y /= d;
-    }
-    return { x: view.cx + view.r * x, y: view.cy + view.r * y };
-  }
 
   /* Points along the great circle from a to b -- the shortest path over a sphere, and the one
      an aircraft actually flies. Interpolated with slerp so the spacing stays even. */
@@ -5504,11 +5525,74 @@
   }
   function persistFlights(){ queueChanges(); }
 
-  /* ---- the globe ---- */
-  var globe = { view:{cx:0, cy:0, r:0, lon:0, lat:20}, spin:true, raf:null, drag:null,
-                lastTick:0, hovering:false, userStopped:false, tipFor:null, zoom:1 };
+  /* ---- the map ----
+     A flat world rather than a globe. The globe was prettier and genuinely showed a long-haul
+     route curving the way it is flown, but it cost you the thing a map is for: you had to turn
+     it to find out whether anything was happening on the other side. This shows everything at
+     once, holds still, and is framed to whatever is currently on it -- filter to one person and
+     the map closes in on their trips.
 
-  function globeFlights(){
+     Equirectangular, which is the honest cheap projection: longitude and latitude are both
+     linear, so one pixel is one degree either way. Great circles still bend, because the route
+     points are computed on the sphere first and only then flattened -- a polar route sweeps up
+     and across exactly as the distortion demands.
+
+     Coastlines on a canvas, routes as SVG on top where they stay hit-testable. Land outline:
+     Natural Earth 1:110m via world-atlas, public domain. */
+  var fmap = { w:0, h:0, k:1, x0:0, y0:0, lon0:0 };
+
+  // Longitude brought into the 360-degree window centred on lon0.
+  function wrapLon(lon, lon0){
+    var d = lon - lon0;
+    while(d > 180) d -= 360;
+    while(d < -180) d += 360;
+    return lon0 + d;
+  }
+  // Degrees to pixels. Takes an already-unwrapped longitude: everything that reaches here has
+  // been placed in the window, either by wrapLon or by walking a path continuously.
+  function mapXY(lon, lat, v){
+    return { x: v.x0 + (lon - v.lon0) * v.k, y: v.y0 - lat * v.k };
+  }
+
+  /* Where to cut the world.
+     A map seam through the middle of the data is what makes a Pacific route look like two
+     unrelated lines flying off opposite edges. So: find the widest stretch of longitude with
+     no airport in it, and put the seam there. For a family flying between America, Europe and
+     India the gap is the Pacific, which is exactly where an atlas cuts anyway -- but a year of
+     trips to Tokyo would move it on its own. */
+  function bestMeridian(lons){
+    if(!lons.length) return 0;
+    var s = lons.slice().sort(function(a, b){ return a - b; });
+    var gap = -1, at = s[0];
+    for(var i = 0; i < s.length; i++){
+      var a = s[i], b = (i + 1 < s.length) ? s[i + 1] : s[0] + 360;
+      if(b - a > gap){ gap = b - a; at = a; }
+    }
+    var mid = (at + gap) + (360 - gap) / 2;      // middle of the arc the data actually occupies
+    return ((mid + 180) % 360 + 360) % 360 - 180;
+  }
+
+  /* A route's points, walked so the longitude never jumps.
+     Each point is nudged by whole turns until it is within half a world of the one before, so a
+     path that runs over the seam carries straight on past the edge instead of teleporting. The
+     frame is fitted to these same numbers afterwards, so "past the edge" never actually happens
+     -- the edge moves. */
+  function unwrapPath(pts, lon0){
+    var out = [], prev = null;
+    for(var i = 0; i < pts.length; i++){
+      var lon = pts[i].lon;
+      if(prev === null) lon = wrapLon(lon, lon0);
+      else {
+        while(lon - prev > 180) lon -= 360;
+        while(lon - prev < -180) lon += 360;
+      }
+      prev = lon;
+      out.push({ lon: lon, lat: pts[i].lat });
+    }
+    return out;
+  }
+
+  function mapFlights(){
     var who = state.flightWho;
     return flightsSorted().filter(function(f){
       if(!flightLeg(f)) return false;
@@ -5516,6 +5600,7 @@
       return true;
     });
   }
+
   /* How far each route is pushed off its true path. A lone flight is drawn exactly as it is
      flown; a pair that is flown more than once -- there and back, or the same hop twice --
      gets fanned apart so every leg is visible and tappable. */
@@ -5527,430 +5612,439 @@
     });
     Object.keys(groups).forEach(function(key){
       var g = groups[key];
-      if(g.length < 2){ bows[g[0].id] = 0; return; }
-      // Count each direction separately, so two outbounds fan rather than sit on each other.
-      var seen = {};
-      g.forEach(function(f){
-        var dir = f.from + '>' + f.to;
-        var n = (seen[dir] = (seen[dir] || 0) + 1) - 1;
-        bows[f.id] = 0.055 + n * 0.045;
+      g.forEach(function(f, n){
+        bows[f.id] = g.length < 2 ? 0 : (0.055 + n * 0.045);
       });
     });
     return bows;
   }
 
   function nextFlight(){
-    return globeFlights().find(function(f){ return !flightHasLanded(f); }) || null;
+    return mapFlights().find(function(f){ return !flightHasLanded(f); }) || null;
   }
 
-  function drawGlobeLand(){
-    var c = document.getElementById('globe-canvas');
+  /* Work out the frame, then draw the land into it.
+     Everything on screen is measured here -- the routes decide the bounding box, and the box
+     decides the scale -- so the SVG laid over the canvas can use the same numbers. */
+  function layoutMap(routes){
+    var host = document.getElementById('map-host');
+    if(!host) return null;
+    var w = Math.max(240, host.clientWidth || 640);
+    var h = Math.round(Math.min(w * 0.52, isPhone() ? 230 : 330));
+    var v = fmap;
+    v.w = w; v.h = h;
+
+    var pts = [];
+    routes.forEach(function(r){ r.pts.forEach(function(p){ pts.push(p); }); });
+    if(!pts.length) pts = [{lon:-30, lat:30}, {lon:30, lat:30}];   // an empty map still shows the Atlantic
+
+    var lo = Infinity, hi = -Infinity, la = Infinity, lb = -Infinity;
+    pts.forEach(function(p){
+      if(p.lon < lo) lo = p.lon;
+      if(p.lon > hi) hi = p.lon;
+      var y = Math.max(-82, Math.min(84, p.lat));
+      if(y < la) la = y;
+      if(y > lb) lb = y;
+    });
+    // A single airport, or two very close together, would otherwise fit to a point.
+    var padLon = Math.max(12, (hi - lo) * 0.14), padLat = Math.max(9, (lb - la) * 0.18);
+    lo -= padLon; hi += padLon; la -= padLat; lb += padLat;
+    if(la < -86){ la = -86; } if(lb > 86){ lb = 86; }
+
+    v.k = Math.min(w / (hi - lo), h / (lb - la));
+    v.x0 = w / 2 - ((lo + hi) / 2 - v.lon0) * v.k;
+    v.y0 = h / 2 + ((la + lb) / 2) * v.k;
+    return v;
+  }
+
+  function drawMapLand(){
+    var c = document.getElementById('map-canvas');
     if(!c) return;
-    var v = globe.view;
+    var v = fmap;
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
-    if(c.width !== Math.round(v.size * dpr)){
-      c.width = Math.round(v.size * dpr); c.height = Math.round(v.size * dpr);
+    if(c.width !== Math.round(v.w * dpr) || c.height !== Math.round(v.h * dpr)){
+      c.width = Math.round(v.w * dpr); c.height = Math.round(v.h * dpr);
     }
+    c.style.height = v.h + 'px';
     var g = c.getContext('2d');
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.clearRect(0, 0, v.size, v.size);
 
     var dark = prefersDarkNow();
-    /* Quieter than it was. The first palette put a saturated blue sea against a warm cream
-       page and fought it; these are desaturated and pulled toward the app's own warmth. The
-       first try at calming them went too far -- sea and land were so close that zooming in
-       gave you a featureless disc -- so there is just enough separation to read a coastline,
-       and no more. The arcs are the only saturated thing on the globe, which is the point. */
+    /* The same quiet palette the globe settled on: enough separation to read a coastline when
+       the frame closes in on one country, not enough to compete with the routes, which are the
+       only saturated thing here. */
     var sea  = dark ? '#1e2f36' : '#d9e6ea';
     var land = dark ? '#364a3f' : '#c3d0b5';
-    var rim  = dark ? '#3a5059' : '#aec0c7';
+    var line = dark ? '#445a4d' : '#b2c2a2';
 
-    g.beginPath(); g.arc(v.cx, v.cy, v.r, 0, Math.PI * 2);
-    g.fillStyle = sea; g.fill();
+    g.fillStyle = sea;
+    g.fillRect(0, 0, v.w, v.h);
 
-    // Everything below stays inside the sphere.
-    g.save();
-    g.beginPath(); g.arc(v.cx, v.cy, v.r, 0, Math.PI * 2); g.clip();
+    /* Each ring is drawn three times, a turn of the planet apart.
+       Splitting a coastline where it crosses the seam leaves the canvas to guess how to close
+       the two halves, and it guesses badly. Drawing whole copies at -360, 0 and +360 and
+       letting the canvas clip them costs three times nothing and has no seam at all.
 
-
+       The one thing that does have to be split is the data's own antimeridian convention:
+       Natural Earth walks a ring to -180, then continues from +180, because on a sphere those
+       are the same place. Flattened, that is a jump clean across the world -- which drew Fiji,
+       Wrangel Island and the top of Siberia as full-width streaks through the Pacific. So a
+       step of more than half a turn starts a new subpath instead of a line. */
     g.fillStyle = land;
+    g.strokeStyle = line;
+    g.lineWidth = 0.6;
+    var left = v.lon0 + (0 - v.x0) / v.k, right = v.lon0 + (v.w - v.x0) / v.k;
     landRings().forEach(function(ring){
-      // A ring entirely round the back would otherwise be smeared along the rim as a sliver.
-      var visible = false;
-      for(var j = 0; j < ring.length; j += 3){
-        if(project(ring[j][0], ring[j][1], v)){ visible = true; break; }
-      }
-      if(!visible) return;
-      g.beginPath();
+      var rlo = Infinity, rhi = -Infinity, rla = Infinity, rlb = -Infinity;
       for(var i = 0; i < ring.length; i++){
-        var pt = projectClamped(ring[i][0], ring[i][1], v);
-        if(i === 0) g.moveTo(pt.x, pt.y); else g.lineTo(pt.x, pt.y);
+        if(ring[i][0] < rlo) rlo = ring[i][0];
+        if(ring[i][0] > rhi) rhi = ring[i][0];
+        if(ring[i][1] < rla) rla = ring[i][1];
+        if(ring[i][1] > rlb) rlb = ring[i][1];
       }
-      g.closePath();
-      g.fill();
+      var top = (v.y0 - rlb * v.k), bot = (v.y0 - rla * v.k);
+      if(bot < 0 || top > v.h) return;                       // wrong latitudes entirely
+      [-360, 0, 360].forEach(function(off){
+        if(rhi + off < left || rlo + off > right) return;     // off the side in this copy
+        g.beginPath();
+        var broke = true;
+        for(var i = 0; i < ring.length; i++){
+          if(i && Math.abs(ring[i][0] - ring[i - 1][0]) > 180){ broke = true; }
+          var p = mapXY(ring[i][0] + off, ring[i][1], v);
+          if(broke){ g.moveTo(p.x, p.y); broke = false; } else { g.lineTo(p.x, p.y); }
+        }
+        g.closePath();
+        g.fill();
+        g.stroke();
+      });
     });
-    /* A little shading, which is what stops it reading as a flat disc with countries on it.
-       Light falls from the upper left, and the limb darkens the way the edge of a lit ball
-       does -- cheap to draw and it does more for the look than any amount of colour choosing. */
-    var shade = g.createRadialGradient(
-      v.cx - v.r * 0.35, v.cy - v.r * 0.38, v.r * 0.08,
-      v.cx, v.cy, v.r);
-    shade.addColorStop(0, dark ? 'rgba(255,255,255,0.07)' : 'rgba(255,255,255,0.26)');
-    shade.addColorStop(0.55, 'rgba(0,0,0,0)');
-    shade.addColorStop(1, dark ? 'rgba(0,0,0,0.42)' : 'rgba(42,56,62,0.22)');
-    g.beginPath(); g.arc(v.cx, v.cy, v.r, 0, Math.PI * 2);
-    g.fillStyle = shade; g.fill();
-    g.restore();
-
-    // The rim last, over the clipped land, so the sphere keeps a clean edge.
-    g.beginPath(); g.arc(v.cx, v.cy, v.r, 0, Math.PI * 2);
-    g.lineWidth = 1; g.strokeStyle = rim; g.stroke();
   }
 
-  /* The arcs, the airports and the aircraft, as SVG over the canvas. A path that crosses the
-     horizon is split, so half a route does not get drawn straight across the face of the
-     globe to rejoin itself. */
-  function globeOverlayHtml(){
-    var v = globe.view;
-    var list = globeFlights();
+  /* The routes, the airports and anything in the air, as SVG over the canvas. */
+  function mapOverlayHtml(routes){
+    var v = fmap;
     var now = Date.now();
-    var parts = [], pins = {}, planes = '';
-    var bows = flightBows(list);
+    var arcs = '', hits = '', planes = '', pins = {};
 
-    list.forEach(function(f){
-      var leg = flightLeg(f);
-      var past = flightIsPast(f);
-      var col = flightColor(f);
-      var pts = bowedCircle(leg.a, leg.b, 64, bows[f.id] || 0);
-      var seg = [], segs = [];
-      pts.forEach(function(p){
-        var s2 = project(p.lon, p.lat, v);
-        if(!s2){ if(seg.length > 1) segs.push(seg); seg = []; return; }
-        seg.push(s2.x.toFixed(1) + ',' + s2.y.toFixed(1));
+    routes.forEach(function(r){
+      var d = r.pts.map(function(p, i){
+        var s = mapXY(p.lon, p.lat, v);
+        return (i ? 'L' : 'M') + s.x.toFixed(1) + ' ' + s.y.toFixed(1);
+      }).join(' ');
+      var focus = state.mapFocus === r.tripId;
+      var cls = 'map-arc' + (r.past ? ' past' : '') + (focus ? ' focus' : '');
+      arcs += '<path class="' + cls + '" d="' + d + '" stroke="' + escapeHtml(r.color) + '"'
+        + ' data-map-trip="' + escapeHtml(r.tripId) + '"><title>' + escapeHtml(r.label) + '</title></path>';
+      hits += '<path class="map-hit" d="' + d + '" data-map-trip="' + escapeHtml(r.tripId) + '"></path>';
+
+      // One pin per airport, wherever its first route put it. An upcoming route overrules a
+      // past one for the colour, so a place you are going to again is not drawn as history.
+      [r.a, r.b].forEach(function(ap, i){
+        var lon = i === 0 ? r.pts[0].lon : r.pts[r.pts.length - 1].lon;
+        var s = mapXY(lon, ap.lat, v);
+        if(!pins[ap.iata]) pins[ap.iata] = { iata:ap.iata, name:ap.name, x:s.x, y:s.y, past:r.past, col:r.color };
+        else if(!r.past && pins[ap.iata].past){ pins[ap.iata].past = false; pins[ap.iata].col = r.color; }
       });
-      if(seg.length > 1) segs.push(seg);
-      segs.forEach(function(sg){
-        parts.push('<polyline class="globe-arc' + (past ? ' past' : '') + (state.globeFocus === f.id ? ' focus' : '') + '"'
-          + ' points="' + sg.join(' ') + '" stroke="' + escapeHtml(col) + '"'
-          + ' data-globe-flight="' + escapeHtml(f.id) + '"></polyline>');
-      });
-      [leg.a, leg.b].forEach(function(ap){
-        var s3 = project(ap.lon, ap.lat, v);
-        if(!s3) return;
-        if(!pins[ap.iata]) pins[ap.iata] = { ap:ap, x:s3.x, y:s3.y, past:past, col:col };
-        else if(!past) { pins[ap.iata].past = false; pins[ap.iata].col = col; }
-      });
-      // The aircraft, where it actually is right now.
-      if(!past){
-        var prog = flightProgress(f, now);
-        if(prog !== null && prog > 0 && prog < 1){
-          var at = alongRoute(leg.a, leg.b, prog, bows[f.id] || 0);
-          var ps = project(at.lon, at.lat, v);
-          if(ps){
-            planes += '<g class="globe-plane" data-globe-flight="' + escapeHtml(f.id) + '">'
-              + '<circle cx="' + ps.x.toFixed(1) + '" cy="' + ps.y.toFixed(1) + '" r="7" fill="' + escapeHtml(col) + '" opacity="0.25"><animate attributeName="r" values="6;11;6" dur="2.4s" repeatCount="indefinite"/></circle>'
-              + '<circle cx="' + ps.x.toFixed(1) + '" cy="' + ps.y.toFixed(1) + '" r="3.6" fill="' + escapeHtml(col) + '" stroke="#fff" stroke-width="1.4"></circle>'
-              + '</g>';
-          }
-        }
+
+      if(!r.past && r.progress !== null && r.progress > 0 && r.progress < 1){
+        var at = r.pts[Math.round(r.progress * (r.pts.length - 1))];
+        var ps = mapXY(at.lon, at.lat, v);
+        planes += '<g class="map-plane">'
+          + '<circle cx="' + ps.x.toFixed(1) + '" cy="' + ps.y.toFixed(1) + '" r="7" fill="' + escapeHtml(r.color) + '" opacity="0.25">'
+          + '<animate attributeName="r" values="6;11;6" dur="2.4s" repeatCount="indefinite"/></circle>'
+          + '<circle cx="' + ps.x.toFixed(1) + '" cy="' + ps.y.toFixed(1) + '" r="3.6" fill="' + escapeHtml(r.color) + '" stroke="#fff" stroke-width="1.4"></circle>'
+          + '</g>';
       }
     });
 
+    // Two airports in the same city region print their codes on top of each other -- SFO and
+    // LAX land about ten pixels apart on a world map -- so a label that would collide with one
+    // already placed is dropped below it instead.
+    var placed = [];
     var pinHtml = Object.keys(pins).map(function(k){
-      var pin = pins[k];
-      return '<g class="globe-pin' + (pin.past ? ' past' : '') + '" data-globe-airport="' + escapeHtml(k) + '">'
-        + '<circle cx="' + pin.x.toFixed(1) + '" cy="' + pin.y.toFixed(1) + '" r="3.4" fill="' + escapeHtml(pin.col) + '" stroke="var(--surface)" stroke-width="1.3"></circle>'
-        + '<text x="' + (pin.x + 6).toFixed(1) + '" y="' + (pin.y - 5).toFixed(1) + '">' + escapeHtml(k) + '</text>'
-        + '</g>';
+      var p = pins[k];
+      // Codes near the right edge would be clipped, so they flip to the other side of the dot.
+      var flip = p.x > v.w - 34;
+      var ty = p.y - 5;
+      for(var guard = 0; guard < 4; guard++){
+        var clash = placed.some(function(q){ return Math.abs(q.x - p.x) < 26 && Math.abs(q.y - ty) < 11; });
+        if(!clash) break;
+        ty += 11;
+      }
+      placed.push({ x:p.x, y:ty });
+      return '<g class="map-pin' + (p.past ? ' past' : '') + '">'
+        + '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="3.4" fill="' + escapeHtml(p.col) + '" stroke="var(--surface)" stroke-width="1.3"></circle>'
+        + '<text x="' + (p.x + (flip ? -6 : 6)).toFixed(1) + '" y="' + ty.toFixed(1) + '"'
+        + (flip ? ' text-anchor="end"' : '') + '>' + escapeHtml(p.iata) + '</text>'
+        + '<title>' + escapeHtml(p.name) + '</title></g>';
     }).join('');
 
-    return '<svg class="globe-svg" viewBox="0 0 ' + v.size + ' ' + v.size + '" aria-hidden="true">'
-      + parts.join('') + pinHtml + planes + '</svg>';
+    return '<svg class="map-svg" viewBox="0 0 ' + v.w + ' ' + v.h + '">'
+      + arcs + pinHtml + planes + hits + '</svg>';
   }
 
-  function paintGlobe(){
-    drawGlobeLand();
-    var o = document.getElementById('globe-overlay');
-    if(o) o.innerHTML = globeOverlayHtml();
-    bindGlobeHits();
-    // The overlay has just been rebuilt, so the card is pointing at an element that no longer
-    // exists. Put it back if a tap asked for it, otherwise take it down.
-    if(globe.tipFor){
-      var keep = (state.flights || []).find(function(x){ return x.id === globe.tipFor.id; });
-      if(keep) showGlobeTip(keep, globe.tipFor.x, globe.tipFor.y);
-      else globe.tipFor = null;
-    } else if(!globe.hovering){
-      hideGlobeTip();
-    }
-  }
+  /* Everything the map needs about one flight leg, worked out once.
 
-  function globeTipHtml(f){
-    var leg = flightLeg(f);
-    var who = flightTravellers(f).map(function(m){ return m.name; });
-    var airborne = flightAirborne(f);
-    return '<span class="gt-route"><b>' + escapeHtml(f.from) + '</b> \u2192 <b>' + escapeHtml(f.to) + '</b>'
-      + (f.airline || f.number
-          ? '<i>' + escapeHtml(((f.airline || '') + ' ' + (f.number || '')).trim()) + '</i>' : '')
-      + '</span>'
-      + (leg ? '<span class="gt-line">' + escapeHtml(leg.a.name + ' \u2192 ' + leg.b.name) + '</span>' : '')
-      + '<span class="gt-line gt-when">'
-      + escapeHtml(fmtDate(f.departDate) + (f.departTime ? ' ' + formatTime12(f.departTime) : ''))
-      + (f.arriveTime ? escapeHtml(' \u2192 ' + (f.arriveDate && f.arriveDate !== f.departDate
-          ? fmtDate(f.arriveDate) + ' ' : '') + formatTime12(f.arriveTime)) : '')
-      + '</span>'
-      + (leg ? '<span class="gt-line">' + greatCircleKm(leg.a, leg.b).toLocaleString() + ' km</span>' : '')
-      + (who.length ? '<span class="gt-who">' + escapeHtml(sentenceList(who)) + '</span>' : '')
-      + (airborne ? '<span class="gt-air">' + icon('plane') + 'In the air now</span>' : '');
-  }
-
-  function showGlobeTip(f, clientX, clientY){
-    var tip = document.getElementById('globe-tip');
-    var host = document.getElementById('globe-host');
-    if(!tip || !host || !f) return;
-    tip.innerHTML = globeTipHtml(f);
-    tip.classList.add('on');
-    var hb = host.getBoundingClientRect();
-    var tb = tip.getBoundingClientRect();
-    // Keep it inside the card, and out from under the pointer.
-    var x = Math.max(4, Math.min(hb.width - tb.width - 4, clientX - hb.left + 14));
-    var y = Math.max(4, Math.min(hb.height - tb.height - 4, clientY - hb.top - tb.height - 12));
-    tip.style.left = Math.round(x) + 'px';
-    tip.style.top = Math.round(y) + 'px';
-  }
-  function hideGlobeTip(){
-    var tip = document.getElementById('globe-tip');
-    if(tip){ tip.classList.remove('on'); }
-  }
-
-  function bindGlobeHits(){
-    document.querySelectorAll('[data-globe-flight]').forEach(function(el){
-      var find = function(){
-        var id = el.getAttribute('data-globe-flight');
-        return (state.flights || []).find(function(x){ return x.id === id; });
+     The routes are sampled before the seam is chosen, and the seam is chosen from every point
+     along them rather than from the airports alone. That matters: picking the quietest stretch
+     between airports put the cut straight through the middle of a San Francisco-Tokyo flight,
+     which then unwrapped one way outbound and the other way home -- two Tokyos and two San
+     Franciscos on screen, a turn of the planet apart. Cut where nothing flies and each route
+     lands in the same copy of the world as its return. */
+  function mapRoutes(trips){
+    var legs = [];
+    trips.forEach(function(t){
+      t.legs.forEach(function(f){ legs.push({ f:f, trip:t }); });
+    });
+    var bows = flightBows(legs.map(function(x){ return x.f; }));
+    var sampled = legs.map(function(x){
+      var leg = flightLeg(x.f);
+      return { x:x, leg:leg, raw: bowedCircle(leg.a, leg.b, 72, bows[x.f.id] || 0) };
+    });
+    var lons = [];
+    sampled.forEach(function(s){ s.raw.forEach(function(p){ lons.push(p.lon); }); });
+    fmap.lon0 = bestMeridian(lons);
+    return sampled.map(function(s){
+      var x = s.x;
+      return {
+        tripId: x.trip.id,
+        past: x.trip.past,
+        color: flightColor(x.f),
+        progress: flightProgress(x.f),
+        a: s.leg.a, b: s.leg.b,
+        label: x.f.from + ' \u2192 ' + x.f.to + ' \u00b7 ' + sentenceList(flightTravellers(x.f).map(function(m){ return m.name; })),
+        pts: unwrapPath(s.raw, fmap.lon0)
       };
-      // Hovering pauses the drift as well as showing the card: a line that keeps sliding out
-      // from under the pointer is not something you can read.
-      el.addEventListener('mouseenter', function(e){
-        globe.hovering = true; globe.spin = false;
-        showGlobeTip(find(), e.clientX, e.clientY);
+    });
+  }
+
+  function paintMap(routes){
+    if(!layoutMap(routes)) return;
+    drawMapLand();
+    var o = document.getElementById('map-overlay');
+    if(o) o.innerHTML = mapOverlayHtml(routes);
+    document.querySelectorAll('[data-map-trip]').forEach(function(el){
+      el.addEventListener('click', function(){
+        var id = el.getAttribute('data-map-trip');
+        focusTrip(state.mapFocus === id ? null : id);
       });
-      el.addEventListener('mousemove', function(e){ showGlobeTip(find(), e.clientX, e.clientY); });
-      el.addEventListener('mouseleave', function(){
-        globe.hovering = false;
-        globe.tipFor = null;
-        hideGlobeTip();
-        if(!globe.userStopped) startGlobe();
+    });
+  }
+
+  /* Picking a trip anywhere picks it everywhere: the route thickens, its bar in the strip gets
+     a ring, and its card opens and scrolls to itself. */
+  function focusTrip(id){
+    state.mapFocus = id;
+    if(id) tripOpen[id] = true;
+    render();
+    if(!id) return;
+    var card = document.querySelector('[data-trip="' + id + '"]');
+    if(card && card.scrollIntoView) card.scrollIntoView({ block:'nearest', behavior:'smooth' });
+  }
+
+  /* ---- trips ----
+     A flight is a leg; a trip is what a person would call it. "Tanvi, London, the 3rd to the
+     14th" is one card holding two flights rather than two cards you have to pair up in your
+     head.
+
+     A leg joins the one before it when three things hold: the same set of people are on it,
+     it takes off from where the last one landed, and it does so within a month. The middle
+     condition is what keeps this honest -- without it, four unrelated hops by one person in
+     the same month chained into a single nonsense itinerary that started in Tokyo and ended
+     in Singapore. Flying home and straight out again is a new trip precisely because the
+     chain has already closed at the origin.
+
+     It is a guess, and it can be wrong: fly into Heathrow and home out of Gatwick and you get
+     two one-way trips rather than one. That reads as two honest facts rather than one
+     invented journey, which is the right way round to fail. */
+  var TRIP_GAP_DAYS = 30;
+  var tripOpen = {};               // trip id -> expanded. UI only, so it lives outside state.
+
+  function tripsFrom(list){
+    var groups = {};
+    list.forEach(function(f){
+      var key = (f.travellerIds || []).slice().sort().join(',');
+      (groups[key] = groups[key] || []).push(f);
+    });
+    var trips = [];
+    Object.keys(groups).forEach(function(key){
+      var legs = groups[key].slice().sort(function(a, b){
+        var ka = (a.departDate || '') + (a.departTime || ''), kb = (b.departDate || '') + (b.departTime || '');
+        return ka < kb ? -1 : (ka > kb ? 1 : 0);
       });
-      el.addEventListener('click', function(e){
-        var f = find();
-        // On a touch screen there is no hover, so the tap has to do both jobs. It cannot just
-        // show the card, though: the render below rebuilds the overlay and would throw it
-        // away again. Remember what to show and let the repaint put it back.
-        if(f && globe.tipFor && globe.tipFor.id === f.id){
-          globe.tipFor = null;              // tapping it again puts it away
-          state.globeFocus = null;
-        } else if(f){
-          globe.tipFor = { id:f.id, x:e.clientX, y:e.clientY };
-          state.globeFocus = f.id;
+      var cur = null;
+      legs.forEach(function(f){
+        var end = f.arriveDate || f.departDate;
+        var prev = cur ? cur.legs[cur.legs.length - 1] : null;
+        var joins = cur && !cur.closed
+          && f.from === prev.to
+          && dateDiffDays(prev.arriveDate || prev.departDate, f.departDate) <= TRIP_GAP_DAYS;
+        if(!joins){
+          cur = { id:f.id, travellerIds:(f.travellerIds || []).slice(), legs:[f],
+                  origin:f.from, startDate:f.departDate, endDate:end, closed:false };
+          trips.push(cur);
+        } else {
+          cur.legs.push(f);
+          if(end > cur.endDate) cur.endDate = end;
         }
-        render();
+        if(f.to === cur.origin && cur.legs.length > 1) cur.closed = true;
       });
     });
-  }
-
-  function globeTick(ts){
-    globe.raf = null;
-    if(state.view !== 'flights'){ globe.spin = false; return; }
-    if(globe.spin && !globe.drag){
-      var dt = globe.lastTick ? Math.min(100, ts - globe.lastTick) : 16;
-      globe.view.lon = ((globe.view.lon + dt * 0.004) + 180) % 360 - 180;
-      paintGlobe();
-    }
-    globe.lastTick = ts;
-    if(globe.spin) globe.raf = requestAnimationFrame(globeTick);
-  }
-  function startGlobe(){
-    if(globe.raf) cancelAnimationFrame(globe.raf);
-    globe.lastTick = 0;
-    if(globe.userStopped || globe.hovering){ globe.spin = false; return; }
-    // Someone who prefers less motion should not be handed a spinning planet.
-    globe.spin = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    if(globe.spin) globe.raf = requestAnimationFrame(globeTick);
-  }
-
-  var GLOBE_ZOOM_MAX = 8;
-  function sizeGlobe(){
-    var host = document.getElementById('globe-host');
-    if(!host) return false;
-    var size = Math.max(200, Math.min(host.clientWidth, isPhone() ? 340 : 460));
-    globe.view.size = size;
-    globe.view.cx = size / 2; globe.view.cy = size / 2;
-    globe.view.base = size / 2 - 6;
-    // Zooming grows the sphere; the round window it is drawn into stays the same size, so a
-    // magnified globe is a closer look through the same porthole rather than a bigger blob
-    // spilling over the card.
-    globe.view.r = globe.view.base * globe.zoom;
-    host.style.height = size + 'px';
-    var clip = document.getElementById('globe-clip');
-    if(clip){ clip.style.width = size + 'px'; clip.style.height = size + 'px'; }
-    var c = document.getElementById('globe-canvas');
-    if(c){ c.style.width = size + 'px'; c.style.height = size + 'px'; }
-    return true;
-  }
-  function setGlobeZoom(z){
-    var next = Math.max(1, Math.min(GLOBE_ZOOM_MAX, z));
-    if(Math.abs(next - globe.zoom) < 0.001) return;
-    globe.zoom = next;
-    globe.userStopped = true;          // they are looking at something; stop drifting
-    globe.spin = false;
-    globe.view.r = globe.view.base * globe.zoom;
-    paintGlobe();
-    var host = document.getElementById('globe-host');
-    if(host) host.classList.toggle('zoomed', globe.zoom > 1.02);
-  }
-
-  function bindGlobeDrag(){
-    var host = document.getElementById('globe-host');
-    if(!host) return;
-    var start = null;
-    function down(e){
-      if(!e.target.closest || !e.target.closest('[data-globe-flight]')){
-        if(globe.tipFor){ globe.tipFor = null; hideGlobeTip(); }
-      }
-      var t = e.touches ? e.touches[0] : e;
-      start = { x:t.clientX, y:t.clientY, lon:globe.view.lon, lat:globe.view.lat };
-      globe.drag = true;
-      globe.spin = false;
-      globe.userStopped = true;    // they put it where they want it; don't drift away again
-    }
-    function move(e){
-      if(!start) return;
-      var t = e.touches ? e.touches[0] : e;
-      var k = 180 / globe.view.r;
-      globe.view.lon = start.lon - (t.clientX - start.x) * k;
-      globe.view.lat = Math.max(-85, Math.min(85, start.lat + (t.clientY - start.y) * k));
-      if(e.cancelable) e.preventDefault();
-      paintGlobe();
-    }
-    function up(){ start = null; globe.drag = false; }
-    host.addEventListener('mousedown', down);
-    window.addEventListener('mousemove', move);
-    window.addEventListener('mouseup', up);
-
-    // Two fingers zoom; one finger spins. Tracked separately so a pinch never also whips the
-    // globe round as the fingers land.
-    var pinch = null;
-    function spanOf(e){
-      var a = e.touches[0], b2 = e.touches[1];
-      return Math.sqrt(Math.pow(a.clientX - b2.clientX, 2) + Math.pow(a.clientY - b2.clientY, 2));
-    }
-    host.addEventListener('touchstart', function(e){
-      if(e.touches.length === 2){ pinch = { span: spanOf(e), zoom: globe.zoom }; start = null; return; }
-      pinch = null; down(e);
-    }, { passive:true });
-    host.addEventListener('touchmove', function(e){
-      if(pinch && e.touches.length === 2){
-        var sp = spanOf(e);
-        if(pinch.span > 0) setGlobeZoom(pinch.zoom * (sp / pinch.span));
-        if(e.cancelable) e.preventDefault();
-        return;
-      }
-      move(e);
-    }, { passive:false });
-    host.addEventListener('touchend', function(e){
-      if(e.touches.length < 2) pinch = null;
-      up();
+    trips.forEach(function(t){
+      t.dest = tripDestination(t);
+      t.destAirport = airport(t.dest);
+      t.roundTrip = t.closed;
+      t.nights = Math.max(0, dateDiffDays(t.startDate, t.endDate));
+      t.past = t.endDate < todayStr();
+      t.flying = t.legs.some(function(f){ return flightAirborne(f); });
+      t.color = flightColor(t.legs[0]);
     });
-
-    host.addEventListener('wheel', function(e){
-      e.preventDefault();
-      setGlobeZoom(globe.zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12));
-    }, { passive:false });
-
-    var inB = document.getElementById('globe-in');
-    var outB = document.getElementById('globe-out');
-    var resetB = document.getElementById('globe-reset');
-    if(inB) inB.addEventListener('click', function(){ setGlobeZoom(globe.zoom * 1.4); });
-    if(outB) outB.addEventListener('click', function(){ setGlobeZoom(globe.zoom / 1.4); });
-    if(resetB) resetB.addEventListener('click', function(){
-      setGlobeZoom(1);
-      globe.userStopped = false;
-      startGlobe();
-    });
+    return trips.sort(function(a, b){ return a.startDate < b.startDate ? -1 : (a.startDate > b.startDate ? 1 : 0); });
   }
 
-  // Turn the globe so a flight's route faces you.
-  function aimGlobeAt(f){
-    var leg = f && flightLeg(f);
-    if(!leg) return;
-    var mid = alongRoute(leg.a, leg.b, 0.5);
-    globe.view.lon = mid.lon;
-    globe.view.lat = Math.max(-60, Math.min(60, mid.lat));
+  /* Where a trip "went" is where its people stayed longest, not simply the first leg's
+     destination -- London via Dublin for one night is a trip to London. */
+  function tripDestination(t){
+    if(t.legs.length < 2) return t.legs[0].to;
+    var best = null, bestStay = -1;
+    for(var i = 0; i < t.legs.length - 1; i++){
+      var at = t.legs[i].to;
+      if(at === t.origin) continue;
+      var stay = dateDiffDays(t.legs[i].arriveDate || t.legs[i].departDate, t.legs[i + 1].departDate);
+      if(stay > bestStay){ bestStay = stay; best = at; }
+    }
+    return best || t.legs[0].to;
   }
-
 
   /* ---- the screen ---- */
   function renderFlights(){
-    var list = flightsSorted();
-    var upcoming = list.filter(function(f){ return !flightIsPast(f); });
-    var past = list.filter(flightIsPast).reverse();
+    var trips = tripsFrom(mapFlights());
+    var upcoming = trips.filter(function(t){ return !t.past; });
+    var past = trips.filter(function(t){ return t.past; }).reverse();
+    var routes = mapRoutes(trips);
     var me = state.currentFamilyMember;
 
     var html = '<div class="fl-wrap">'
-      + flightPeopleHtml()
+      + flightPeopleHtml(trips)
+      + awayCardHtml(upcoming)
       + flightCountdownHtml()
-      + '<div class="globe-card">'
-      + '<div id="globe-host" class="globe-host">'
-      + '<div id="globe-clip" class="globe-clip">'
-      + '<canvas id="globe-canvas" class="globe-canvas"></canvas>'
-      + '<div id="globe-overlay" class="globe-overlay"></div>'
+      + '<div class="map-card">'
+      + '<div id="map-host" class="map-host">'
+      + '<canvas id="map-canvas" class="map-canvas"></canvas>'
+      + '<div id="map-overlay" class="map-overlay"></div>'
       + '</div>'
-      + '<div class="globe-zoom">'
-      + '<button type="button" id="globe-in" aria-label="Zoom in">+</button>'
-      + '<button type="button" id="globe-out" aria-label="Zoom out">\u2212</button>'
-      + '<button type="button" id="globe-reset" aria-label="Fit the whole globe">\u25cb</button>'
-      + '</div>'
-      + '<div id="globe-tip" class="globe-tip" aria-hidden="true"></div>'
-      + '</div>'
-      + '<p class="globe-hint">Drag to spin, pinch or scroll to zoom. Tap a route for its details.</p>'
+      + '<p class="map-hint">' + (routes.length ? 'Tap a route to pick out its trip.' : 'Routes appear here once a trip is added.') + '</p>'
       // CC BY 4.0 on the airport list and public domain on the coastlines: the credit is a
       // condition of using the first, so it lives on the screen that uses it.
-      + '<p class="globe-credit">Airports: OurAirports via airport-data-js (CC BY 4.0) \u00b7 Coastlines: Natural Earth</p>'
+      + '<p class="map-credit">Airports: OurAirports via airport-data-js (CC BY 4.0) \u00b7 Coastlines: Natural Earth</p>'
       + '</div>'
-      + flightSectionHtml('Upcoming', upcoming, false)
-      + (past.length ? flightSectionHtml('Been there', past, true) : '')
+      + tripSectionHtml('Upcoming', upcoming, false)
+      + (past.length ? tripSectionHtml('Been there', past, true) : '')
       + (me ? '<div class="fl-add"><button type="button" class="gift-btn primary" data-flight-add="1">Add a flight</button></div>' : '')
       + '</div>';
     document.getElementById('view-root').innerHTML = html;
 
-    sizeGlobe();
-    if(!state.globeTouched){
-      var n = nextFlight();
-      if(n) aimGlobeAt(n);
-    }
-    paintGlobe();
-    bindGlobeDrag();
-    startGlobe();
+    paintMap(routes);
     bindFlights();
 
     // The airport list arrives after the first paint; redraw once it does so the very first
-    // visit does not show an empty globe.
+    // visit does not show an empty map.
     if(!AIRPORTS) loadAirports().then(function(){ if(state.view === 'flights') render(); });
   }
 
-  function flightPeopleHtml(){
+  /* The filter governs the whole screen, which it did not used to: it moved the map and left
+     the list below showing everybody's trips, so picking a person told you less than not
+     picking one. Every count on these pills is the filtered truth as well. */
+  function flightPeopleHtml(shown){
     var fam = state.family || [];
     if(fam.length < 2) return '';
+    var all = (state.flights || []);
     var chips = '<button type="button" class="gift-person' + (state.flightWho === 'all' ? ' on' : '') + '"'
       + ' data-flight-who="all" style="padding-left:12px;"><span>Everyone</span>'
-      + '<span class="gift-person-n">' + (state.flights || []).length + '</span></button>';
+      + '<span class="gift-person-n">' + tripsFrom(all.filter(flightLeg)).length + '</span></button>';
     chips += fam.map(function(m){
-      var n = (state.flights || []).filter(function(f){ return (f.travellerIds || []).indexOf(m.id) !== -1; }).length;
+      var mine = all.filter(function(f){
+        return flightLeg(f) && (f.travellerIds || []).indexOf(m.id) !== -1;
+      });
       return '<button type="button" class="gift-person' + (state.flightWho === m.id ? ' on' : '') + '"'
         + ' data-flight-who="' + escapeHtml(m.id) + '">' + avatarHtml([m.id])
-        + '<span>' + escapeHtml(m.name) + '</span><span class="gift-person-n">' + n + '</span></button>';
+        + '<span>' + escapeHtml(m.name) + '</span>'
+        + '<span class="gift-person-n">' + tripsFrom(mine).length + '</span></button>';
     }).join('');
     return '<div class="gift-people">' + chips + '</div>';
+  }
+
+  /* ---- who's away, and when ----
+     The headline. One row per person with something booked, bars across a shared calendar
+     window, destination written on the bar. Reading down a column tells you who overlaps;
+     reading across one row tells you one person's year. No list to parse. */
+  function awayCardHtml(upcoming){
+    var head = '<div class="away-head"><h2>Who\u2019s away</h2>';
+    if(!upcoming.length){
+      return '<div class="away-card">' + head + '</div>'
+        + '<p class="away-empty">Nothing booked. Add a flight and it\u2019ll show up here.</p></div>';
+    }
+    var today = todayStr();
+    var last = upcoming.reduce(function(a, t){ return t.endDate > a ? t.endDate : a; }, today);
+    // Short enough to read a weekend, long enough that a trip in October is still on it; past
+    // half a year the bars would be slivers, so the window stops and the rest waits its turn.
+    var span = Math.max(14, Math.min(190, dateDiffDays(today, last) + 2));
+
+    var fam = (state.family || []).filter(function(m){
+      return upcoming.some(function(t){ return t.travellerIds.indexOf(m.id) !== -1; });
+    });
+    var rows = fam.map(function(m){
+      var bars = upcoming.filter(function(t){ return t.travellerIds.indexOf(m.id) !== -1; })
+        .map(function(t){
+          var from = Math.max(0, dateDiffDays(today, t.startDate));
+          if(from >= span) return '';                       // beyond the window
+          var days = Math.max(1, Math.min(span - from, dateDiffDays(t.startDate, t.endDate) + 1));
+          var ink = inkOn(t.color);
+          return '<button type="button" class="away-bar' + (state.mapFocus === t.id ? ' focus' : '') + '"'
+            + ' data-away-trip="' + escapeHtml(t.id) + '"'
+            + ' style="left:' + (from / span * 100).toFixed(2) + '%;width:' + (days / span * 100).toFixed(2) + '%;'
+            + 'background:' + escapeHtml(t.color) + ';color:' + ink + '"'
+            + ' title="' + escapeHtml(t.dest + ' \u00b7 ' + fmtDate(t.startDate) + ' \u2013 ' + fmtDate(t.endDate)) + '">'
+            + '<span>' + escapeHtml(t.dest) + '</span></button>';
+        }).join('');
+      return '<div class="away-row">'
+        + '<div class="away-name">' + avatarHtml([m.id]) + '<span>' + escapeHtml(m.name) + '</span></div>'
+        + '<div class="away-track">' + bars + '</div></div>';
+    }).join('');
+
+    return '<div class="away-card">' + head
+      + '<span>' + span + ' days from today</span></div>'
+      + '<div class="away-rows">' + rows + '</div>'
+      + awayAxisHtml(today, span) + '</div>';
+  }
+
+  /* Month boundaries only -- enough to place a bar in the year without ruling the whole strip.
+     Labels are dropped rather than allowed to overlap, and if a short window swallows every
+     month boundary it gets a date in the middle instead, so the strip is never unlabelled
+     between its two ends. */
+  function awayAxisHtml(today, span){
+    var ticks = '<span class="away-tick start">' + escapeHtml(fmtDate(today)) + '</span>';
+    var lastAt = 0, drawn = 0;
+    var d = new Date(today + 'T00:00:00');
+    var cursor = new Date(d.getFullYear(), d.getMonth() + 1, 1);
+    for(var guard = 0; guard < 9; guard++){
+      var iso = cursor.getFullYear() + '-' + String(cursor.getMonth() + 1).padStart(2, '0') + '-01';
+      var at = dateDiffDays(today, iso);
+      if(at >= span) break;
+      if((at - lastAt) / span > 0.11){
+        ticks += '<span class="away-tick" style="left:' + (at / span * 100).toFixed(2) + '%">'
+          + escapeHtml(cursor.toLocaleDateString(undefined, { month:'short' })) + '</span>';
+        lastAt = at; drawn++;
+      }
+      cursor = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1);
+    }
+    if(!drawn && span > 16){
+      var mid = new Date(d.getTime() + Math.round(span / 2) * 86400000);
+      var midIso = mid.getFullYear() + '-' + String(mid.getMonth() + 1).padStart(2, '0')
+        + '-' + String(mid.getDate()).padStart(2, '0');
+      ticks += '<span class="away-tick" style="left:50%">' + escapeHtml(fmtDate(midIso)) + '</span>';
+    }
+    return '<div class="away-axis">' + ticks + '</div>';
   }
 
   function flightCountdownHtml(){
@@ -5968,59 +6062,102 @@
     return '<div class="fl-countdown' + (airborne ? ' flying' : '') + '">'
       + (airborne ? icon('plane') : '')
       + '<strong>' + escapeHtml(sentenceList(who.length ? who : ['Someone'])) + '</strong>'
-      + escapeHtml(' ' + (airborne ? 'to ' : 'leaves for ') + (leg ? (leg.b.name) : n.to) + ' · ' + when)
+      + escapeHtml(' ' + (airborne ? 'to ' : 'leaves for ') + (leg ? (leg.b.name) : n.to) + ' \u00b7 ' + when)
       + '</div>';
   }
 
-  function flightSectionHtml(title, list, past){
+  function tripSectionHtml(title, list, past){
     if(!list.length){
       return past ? '' : '<div class="gift-panel"><div class="gift-head"><h2>Upcoming</h2></div>'
-        + '<div class="gift-empty"><p>No trips booked. Add one and it\'ll show up on the globe.</p></div></div>';
+        + '<div class="gift-empty"><p>No trips booked. Add one and it\u2019ll show up on the map.</p></div></div>';
     }
     return '<div class="gift-panel"><div class="gift-head"><h2>' + escapeHtml(title) + '</h2>'
-      + '<span class="gift-sub">' + list.length + ' flight' + (list.length === 1 ? '' : 's') + '</span></div>'
-      + '<div class="fl-list">' + list.map(function(f){ return flightRowHtml(f, past); }).join('') + '</div></div>';
+      + '<span class="gift-sub">' + list.length + ' trip' + (list.length === 1 ? '' : 's') + '</span></div>'
+      + '<div class="tr-list">' + list.map(function(t){ return tripCardHtml(t); }).join('') + '</div></div>';
   }
 
-  function flightRowHtml(f, past){
-    var leg = flightLeg(f);
-    var a = leg ? leg.a : null, b = leg ? leg.b : null;
-    var who = flightTravellers(f);
-    var airborne = flightAirborne(f);
-    var km = leg ? greatCircleKm(leg.a, leg.b) : null;
-    return '<div class="fl-row' + (past ? ' past' : '') + (airborne ? ' flying' : '')
-      + (state.globeFocus === f.id ? ' focus' : '') + '" data-flight="' + escapeHtml(f.id) + '">'
-      + '<span class="fl-bar" style="background:' + escapeHtml(flightColor(f)) + '"></span>'
-      + '<span class="fl-body">'
-      + '<span class="fl-route">'
-      + '<span class="fl-code">' + escapeHtml(f.from || '???') + '</span>'
-      + '<span class="fl-arrow">' + (airborne ? icon('plane') : '→') + '</span>'
-      + '<span class="fl-code">' + escapeHtml(f.to || '???') + '</span>'
-      + (f.airline || f.number
-          ? '<span class="fl-no">' + escapeHtml(((f.airline || '') + ' ' + (f.number || '')).trim()) + '</span>' : '')
+  /* One card, one journey. The face answers who, where and when; everything an airline would
+     print is one tap down, because you need it twice a year and not while you are scanning. */
+  function tripCardHtml(t){
+    var who = t.travellerIds.map(familyMember).filter(Boolean);
+    var open = !!tripOpen[t.id];
+    var days = dateDiffDays(todayStr(), t.startDate);
+    var soon = t.flying ? '<span class="tr-soon now">' + icon('plane') + ' In the air</span>'
+      : t.past ? ''
+      : days < 0 ? '<span class="tr-soon">away now</span>'
+      : days === 0 ? '<span class="tr-soon">leaves today</span>'
+      : days === 1 ? '<span class="tr-soon">tomorrow</span>'
+      : days <= 30 ? '<span class="tr-soon">in ' + days + ' days</span>' : '';
+    var when = t.startDate === t.endDate
+      ? fmtDate(t.startDate)
+      : fmtDate(t.startDate) + ' \u2013 ' + fmtDate(t.endDate);
+    // The shape of the journey in two or three words. A round trip with a stop on the way is
+    // still a round trip -- the extra flight is worth mentioning, not worth renaming it.
+    var shape = t.roundTrip
+      ? (t.legs.length > 2 ? 'Round trip, ' + t.legs.length + ' flights' : 'Round trip')
+      : (t.legs.length > 1 ? t.legs.length + ' flights' : 'One way');
+
+    return '<div class="tr-card' + (t.past ? ' past' : '') + (t.flying ? ' flying' : '')
+      + (state.mapFocus === t.id ? ' focus' : '') + (open ? ' open' : '') + '" data-trip="' + escapeHtml(t.id) + '">'
+      + '<span class="tr-bar" style="background:' + escapeHtml(t.color) + '"></span>'
+      + '<div class="tr-main">'
+      + '<button type="button" class="tr-face" data-trip-face="' + escapeHtml(t.id) + '"'
+      + ' aria-expanded="' + (open ? 'true' : 'false') + '">'
+      + '<span class="tr-info">'
+      + '<span class="tr-where"><span class="tr-code">' + escapeHtml(t.dest) + '</span>'
+      + '<span class="tr-place">' + escapeHtml(t.destAirport ? t.destAirport.name : '') + '</span>'
+      + '<span class="tr-tag">' + escapeHtml(shape) + '</span>'
       + '</span>'
-      + '<span class="fl-places">' + escapeHtml((a ? a.name : f.from || '') + ' → ' + (b ? b.name : f.to || '')) + '</span>'
-      + '<span class="fl-when">'
+      + '<span class="tr-when">' + escapeHtml(when)
+      + (t.nights ? '<span class="tr-nights">' + t.nights + ' night' + (t.nights === 1 ? '' : 's') + '</span>' : '')
+      + soon + '</span>'
+      + (who.length ? '<span class="tr-people">' + avatarHtml(who.map(function(m){ return m.id; }))
+          + '<span>' + escapeHtml(sentenceList(who.map(function(m){ return m.name; }))) + '</span></span>' : '')
+      + '</span>'
+      + '<span class="tr-chev">' + icon('chevright') + '</span>'
+      + '</button>'
+      + (open ? '<div class="tr-legs">' + t.legs.map(tripLegHtml).join('') + '</div>' : '')
+      + '</div></div>';
+  }
+
+  function tripLegHtml(f){
+    var leg = flightLeg(f);
+    var km = leg ? greatCircleKm(leg.a, leg.b) : null;
+    var airborne = flightAirborne(f);
+    var meta = [];
+    if(km) meta.push(km.toLocaleString() + ' km');
+    if(f.confirmation) meta.push('Conf. ' + f.confirmation);
+    if(f.notes) meta.push(f.notes);
+    return '<div class="tr-leg">'
+      + '<div class="tr-leg-route">' + escapeHtml(f.from || '???')
+      + '<span class="tr-arrow">' + (airborne ? icon('plane') : '\u2192') + '</span>' + escapeHtml(f.to || '???')
+      + (f.airline || f.number
+          ? '<span class="tr-no">' + escapeHtml(((f.airline || '') + ' ' + (f.number || '')).trim()) + '</span>' : '')
+      + '</div>'
+      + (leg ? '<div class="tr-leg-meta">' + escapeHtml(leg.a.name + ' \u2192 ' + leg.b.name) + '</div>' : '')
+      + '<div class="tr-leg-when">'
       + escapeHtml(fmtDate(f.departDate) + (f.departTime ? ' ' + formatTime12(f.departTime) : ''))
       + (f.arriveTime || (f.arriveDate && f.arriveDate !== f.departDate)
-          ? escapeHtml(' → ' + (f.arriveDate && f.arriveDate !== f.departDate ? fmtDate(f.arriveDate) + ' ' : '')
+          ? escapeHtml(' \u2192 ' + (f.arriveDate && f.arriveDate !== f.departDate ? fmtDate(f.arriveDate) + ' ' : '')
             + (f.arriveTime ? formatTime12(f.arriveTime) : '')) : '')
-      + (km ? '<span class="fl-km">' + km.toLocaleString() + ' km</span>' : '')
-      + '</span>'
-      + (who.length ? '<span class="fl-who">' + avatarHtml(who.map(function(m){ return m.id; }))
-          + '<span>' + escapeHtml(sentenceList(who.map(function(m){ return m.name; }))) + '</span></span>' : '')
-      + (f.notes ? '<span class="gift-notes">' + escapeHtml(f.notes) + '</span>' : '')
+      + '</div>'
+      + (meta.length ? '<div class="tr-leg-meta">' + escapeHtml(meta.join(' \u00b7 ')) + '</div>' : '')
       + (canEditFlight(f)
-          ? '<span class="gift-row-act">'
+          ? '<div class="tr-leg-act">'
             + '<button type="button" data-flight-edit="' + escapeHtml(f.id) + '">Edit</button>'
             + '<button type="button" class="danger" data-flight-del="' + escapeHtml(f.id) + '">Delete</button>'
-            + '</span>' : '')
-      + '</span></div>';
+            + '</div>' : '')
+      + '</div>';
   }
 
   function bindFlights(){
     document.querySelectorAll('[data-flight-who]').forEach(function(b){
-      b.addEventListener('click', function(){ state.flightWho = b.dataset.flightWho; render(); });
+      b.addEventListener('click', function(){
+        state.flightWho = b.dataset.flightWho;
+        // The old focus may belong to a trip this filter has just hidden.
+        state.mapFocus = null;
+        render();
+      });
     });
     document.querySelectorAll('[data-flight-add]').forEach(function(b){
       b.addEventListener('click', function(){ openFlightModal(null); });
@@ -6035,18 +6172,25 @@
         if(!f || !canEditFlight(f)) return;
         if(!window.confirm('Delete this flight?')) return;
         state.flights = (state.flights || []).filter(function(x){ return x.id !== f.id; });
-        if(state.globeFocus === f.id) state.globeFocus = null;
+        if(state.mapFocus === f.id) state.mapFocus = null;
         persistFlights(); render();
         showToast('Flight deleted', false, 2000);
       });
     });
-    document.querySelectorAll('[data-flight]').forEach(function(row){
-      row.addEventListener('click', function(){
-        var id = row.dataset.flight;
-        state.globeFocus = state.globeFocus === id ? null : id;
-        var f = (state.flights || []).find(function(x){ return x.id === id; });
-        if(f && state.globeFocus){ state.globeTouched = true; aimGlobeAt(f); }
+    document.querySelectorAll('[data-trip-face]').forEach(function(b){
+      b.addEventListener('click', function(){
+        var id = b.dataset.tripFace;
+        var opening = !tripOpen[id];
+        tripOpen[id] = opening;
+        // Opening a card is also how you say "this one" -- the route on the map thickens with it.
+        state.mapFocus = opening ? id : (state.mapFocus === id ? null : state.mapFocus);
         render();
+      });
+    });
+    document.querySelectorAll('[data-away-trip]').forEach(function(b){
+      b.addEventListener('click', function(){
+        var id = b.dataset.awayTrip;
+        focusTrip(state.mapFocus === id ? null : id);
       });
     });
   }
@@ -6062,7 +6206,7 @@
       ? Object.assign({}, existing, { travellerIds: (existing.travellerIds || []).slice() })
       : { travellerIds:[me.id], airline:'', number:'', from:'', to:'',
           departDate: todayStr(), departTime:'', arriveDate:'', arriveTime:'', confirmation:'', notes:'' };
-    /* The globe draws a trip in the first traveller's colour, and on a new flight the first
+    /* The map draws a trip in the first traveller's colour, and on a new flight the first
        traveller is whoever happens to be logged in -- which is not a choice anybody made. So
        the pre-tick is held as "automatic" until a person is actually picked, and that person
        goes to the front of the list. Adding a trip for Tamanna therefore draws it in hers,
@@ -6087,8 +6231,8 @@
 
     function leadHintHtml(){
       var lead = draft.travellerIds.length ? familyMember(draft.travellerIds[0]) : null;
-      if(!lead) return 'Pick whoever is going — the first one sets the colour of the line on the globe.';
-      return 'The globe draws this trip in <b style="color:' + escapeHtml(lead.color) + '">'
+      if(!lead) return 'Pick whoever is going — the first one sets the colour of the line on the map.';
+      return 'The map draws this trip in <b style="color:' + escapeHtml(lead.color) + '">'
         + escapeHtml(lead.name) + '</b>’s colour. Tap someone else first to change it.';
     }
 
@@ -6102,7 +6246,7 @@
             var lead = on && draft.travellerIds[0] === m.id;
             return '<button type="button" class="btn-sm' + (on ? ' on' : '') + (lead ? ' fl-lead' : '') + '" data-fl-who="' + escapeHtml(m.id) + '"'
               + (on ? ' style="background:' + escapeHtml(m.color) + ';color:' + inkOn(m.color) + ';border-color:' + escapeHtml(m.color) + '"' : '')
-              + (lead ? ' title="The globe draws this trip in this colour"' : '')
+              + (lead ? ' title="The map draws this trip in this colour"' : '')
               + '>' + (lead ? '<span class="fl-lead-dot"></span>' : '') + escapeHtml(m.name) + '</button>';
           }).join('') + '</div>'
         + '<span class="gift-field-hint">' + leadHintHtml() + '</span></div>'
@@ -6211,9 +6355,9 @@
       }
       close();
       persistFlights();
-      state.globeTouched = false;   // re-aim at whatever is next
+      state.mapFocus = null;        // a new flight re-frames the map on its own
       render();
-      showToast(existing ? 'Flight saved' : 'Added to the globe', false, 2200);
+      showToast(existing ? 'Flight saved' : 'Added to the map', false, 2200);
     }
   }
 
